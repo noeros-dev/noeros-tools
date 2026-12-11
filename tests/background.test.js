@@ -22,7 +22,7 @@ import {
 } from '../lib/background.js'
 import { backgroundSnapshot, cleanup, fakeBackground, makeCtx, makeTemp } from './helpers.js'
 
-const CWD = '.z1/bg/bg_7f3a1c02/out.log'
+const CWD = '.noeros/bg/bg_7f3a1c02/out.log'
 
 async function workspace(t, options = {}) {
   const root = await makeTemp()

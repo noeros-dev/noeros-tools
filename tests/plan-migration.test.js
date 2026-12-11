@@ -1,12 +1,12 @@
 /**
- * Migration from the retired `.z1/todos.json`.
+ * Migration from the retired `.noeros/todos.json`.
  *
  * The rule is: eager, idempotent, non-destructive. Eager, because every plan
  * tool migrates before it uses the plan, so a workspace that predates the plan
  * tools is never left with a plan it cannot see. Idempotent, because a plan file
  * means no migration — including after `plan.write reset`, so a reset can never
  * resurrect an old list. Non-destructive, because the tool does not write a file
- * it did not create: `.z1/todos.json` keeps its exact bytes, its sha256 is
+ * it did not create: `.noeros/todos.json` keeps its exact bytes, its sha256 is
  * recorded in `migratedFrom`, and an unreadable legacy file produces an empty
  * plan plus one line rather than an error or a rewrite.
  *
@@ -32,11 +32,11 @@ async function withWorkspace(fn) {
 }
 
 function legacyPath(workspace) {
-  return join(workspace, '.z1', 'todos.json')
+  return join(workspace, '.noeros', 'todos.json')
 }
 
 function planPath(workspace) {
-  return join(workspace, '.z1', 'plan.json')
+  return join(workspace, '.noeros', 'plan.json')
 }
 
 async function readPlan(workspace) {
@@ -61,7 +61,7 @@ test('plan.read imports the legacy list once and records its sha256', async () =
       { text: 'Ship the tools', status: 'pending' },
     ]
     const legacy = legacyDocument(items)
-    await writeFile(workspace, '.z1/todos.json', legacy)
+    await writeFile(workspace, '.noeros/todos.json', legacy)
 
     const rendered = await planRead(ctx, {})
     assert.match(
@@ -87,7 +87,7 @@ test('plan.read imports the legacy list once and records its sha256', async () =
       assert.equal(task.owner, 'main')
       assert.equal(task.note, null)
     }
-    assert.equal(document.migratedFrom.path, '.z1/todos.json')
+    assert.equal(document.migratedFrom.path, '.noeros/todos.json')
     assert.equal(document.migratedFrom.items, 3)
     assert.equal(
       document.migratedFrom.sha256,
@@ -98,9 +98,9 @@ test('plan.read imports the legacy list once and records its sha256', async () =
 })
 
 // 23. The legacy file is read, never written.
-test('the migration leaves .z1/todos.json byte-identical', async () => {
+test('the migration leaves .noeros/todos.json byte-identical', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text: 'One' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text: 'One' }]))
     const before = await hashFile(legacyPath(workspace))
     await planRead(ctx, {})
     assert.equal(await hashFile(legacyPath(workspace)), before)
@@ -110,17 +110,17 @@ test('the migration leaves .z1/todos.json byte-identical', async () => {
 // 24. A plan that exists is never migrated into again; drift is reported.
 test('a second read does not migrate again and reports the legacy drift', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text: 'One' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text: 'One' }]))
     await planRead(ctx, {})
     const first = await readPlan(workspace)
 
     const edited = legacyDocument([{ text: 'Changed' }, { text: 'Again' }])
-    await writeFile(workspace, '.z1/todos.json', edited)
+    await writeFile(workspace, '.noeros/todos.json', edited)
 
     const rendered = await planRead(ctx, {})
     assert.match(
       rendered,
-      /^! \.z1\/todos\.json changed since migration \(2 items now\); its items are not in the plan$/mu,
+      /^! \.noeros\/todos\.json changed since migration \(2 items now\); its items are not in the plan$/mu,
     )
     const second = await readPlan(workspace)
     assert.deepEqual(second.tasks, first.tasks)
@@ -133,7 +133,7 @@ test('a second read does not migrate again and reports the legacy drift', async 
 test('a 640-character item becomes a 500-character title with the text in note', async () => {
   await withWorkspace(async (workspace, ctx) => {
     const text = 'a'.repeat(640)
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text, status: 'pending' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text, status: 'pending' }]))
     await planRead(ctx, {})
 
     const document = await readPlan(workspace)
@@ -148,7 +148,7 @@ test('an unknown legacy status is read as pending and reported', async () => {
   await withWorkspace(async (workspace, ctx) => {
     await writeFile(
       workspace,
-      '.z1/todos.json',
+      '.noeros/todos.json',
       legacyDocument([
         { text: 'One', status: 'done' },
         { text: 'Two', status: 'doing' },
@@ -171,12 +171,12 @@ test('an unknown legacy status is read as pending and reported', async () => {
 test('a legacy file that is not JSON creates an empty plan and leaves the file', async () => {
   await withWorkspace(async (workspace, ctx) => {
     const broken = '{"items": [ {"text": "one"}'
-    await writeFile(workspace, '.z1/todos.json', broken)
+    await writeFile(workspace, '.noeros/todos.json', broken)
 
     const rendered = await planRead(ctx, {})
     assert.match(
       rendered,
-      /^! \.z1\/todos\.json is not valid JSON \(\d+ bytes at position \d+\); created an empty plan and left the file alone$/mu,
+      /^! \.noeros\/todos\.json is not valid JSON \(\d+ bytes at position \d+\); created an empty plan and left the file alone$/mu,
     )
     assert.match(rendered, /^no tasks yet$/mu)
 
@@ -194,7 +194,7 @@ test('identical legacy texts migrate to distinct ids', async () => {
   await withWorkspace(async (workspace, ctx) => {
     await writeFile(
       workspace,
-      '.z1/todos.json',
+      '.noeros/todos.json',
       legacyDocument([{ text: 'Same thing' }, { text: 'Same thing' }, { text: 'Same thing' }]),
     )
     await planRead(ctx, {})
@@ -208,12 +208,12 @@ test('identical legacy texts migrate to distinct ids', async () => {
 test('201 legacy items migrate to 200 tasks plus the cap line', async () => {
   await withWorkspace(async (workspace, ctx) => {
     const items = Array.from({ length: 201 }, (unused, index) => ({ text: `step ${index + 1}` }))
-    await writeFile(workspace, '.z1/todos.json', legacyDocument(items))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument(items))
 
     const rendered = await planRead(ctx, {})
     assert.match(
       rendered,
-      /^! \.z1\/todos\.json has 201 items, over the 200-task cap; kept the first 200$/mu,
+      /^! \.noeros\/todos\.json has 201 items, over the 200-task cap; kept the first 200$/mu,
     )
     const document = await readPlan(workspace)
     assert.equal(document.tasks.length, MAX_TASKS)

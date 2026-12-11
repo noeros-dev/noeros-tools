@@ -1,6 +1,6 @@
-# z1 tools module
+# Noeros tools module
 
-A worker-mode `tools` service for `z1`: a small, well-behaved tool stack an
+A worker-mode `tools` service for Noeros: a small, well-behaved tool stack an
 agent graph can drive — read, write, patch, search, shell, background tasks,
 read-only git, and a plan the agent owns (`plan.read`, `plan.write`,
 `task.update`, `task.remove`). It is a self-contained module, not host code:
@@ -14,26 +14,26 @@ decides how far it can reach.
 
 ## Repository and install
 
-Current version: **0.5.2** (`manifest.json`, id `com.z1.tools`).
+Current version: **0.5.4** (`manifest.json`, id `com.z1.tools`).
 
 ```sh
-git clone https://github.com/ayzitix/z1-tools ~/Projects/z1-tools
+git clone https://github.com/ayzitix/z1-tools ~/Projects/noeros-tools
 ```
 
 The module is plain ESM with `node:` builtins only — there is nothing to build
-and no runtime dependency to install. Point `z1` at the clone:
+and no runtime dependency to install. Point Noeros at the clone:
 
 ```sh
-z1 module propose ~/Projects/z1-tools --modules-dir /tmp/z1-modules
-z1 module approve com.z1.tools --modules-dir /tmp/z1-modules
-z1 module list --modules-dir /tmp/z1-modules
-z1 run graph.json --modules-dir /tmp/z1-modules --approve ask
+noeros module propose ~/Projects/noeros-tools --modules-dir /tmp/noeros-modules
+noeros module approve com.z1.tools --modules-dir /tmp/noeros-modules
+noeros module list --modules-dir /tmp/noeros-modules
+noeros run graph.json --modules-dir /tmp/noeros-modules --approve ask
 ```
 
 Proposing copies the directory into the module store, so the installed copy
 (under `~/.local/share/z1/modules` by default) is separate from the clone:
 editing the clone does not change a module that was already proposed — propose
-it again to pick up the changes. The `--modules-dir /tmp/z1-modules` above is
+it again to pick up the changes. The `--modules-dir /tmp/noeros-modules` above is
 just an example; pass your own store if you use one.
 
 > **The approved grant is broad.** As shipped the manifest asks for
@@ -56,7 +56,7 @@ a text channel, and a command whose output is not text is reported as
 | `write` | `{ path, content }` | `wrote <path> (<n> bytes[, replaced a file the tools read as binary][, broke N hard links][, kept mode M])` |
 | `edit` | `{ path, oldText, newText, replaceAll? }` | `edited <path> (<n> replacements[, broke N hard links][, kept mode M])` or `no change: <path> (…)` |
 | `apply_patch` | `{ patch }` | `patched <n> blocks in <m> files[ (k blocks made no change)]`, then `<path> (+a -r block lines[, broke N hard links])` or `<path> (no change)` |
-| `list` | `{ path, recursive?, maxDepth?, includeIgnored? }` | `dir p`, `file p (size)`, `link p`, `other p (fifo)`, each optionally `(ignored)`; a marked session store or a symlink alias of it is `(z1 state, ignored)` |
+| `list` | `{ path, recursive?, maxDepth?, includeIgnored? }` | `dir p`, `file p (size)`, `link p`, `other p (fifo)`, each optionally `(ignored)`; a marked session store or a symlink alias of it is `(Noeros state, ignored)` |
 | `glob` | `{ pattern, path?, includeIgnored? }` | sorted matching paths, one per line, then `… (N files walked[; M ignored paths skipped])` |
 | `grep` | `{ pattern, path?, glob?, caseSensitive?, context?, maxResults?, includeIgnored? }` | `path:line: text`, context as `path-line- text`, then a summary with the same walk counters |
 | `tree` | `{ path?, depth?, includeIgnored? }` | `├──`/`└──` tree with sizes and symlink labels |
@@ -75,7 +75,7 @@ a text channel, and a command whose output is not text is reported as
 | `git.log` | `{ path?, maxCount?, ref?, author?, since?, merges?, maxBytes? }` | `hash  ISO date  author  subject`, newest first (`limit` is an alias of `maxCount`) |
 | `system.info` | `{}` | six lines: os, node, shell (base name and dialect, e.g. `zsh (POSIX)`), now, workspace, git |
 | `plan.read` | `{}` | the plan as text: `plan: <goal>`, `revision N · K tasks: …`, one `[~] id · title · ← deps · owner · note: <note>` line per task, then `unblocked:` and `blocked:` |
-| `plan.write` | `{ goal?, tasks?, reset?, revision? }` | `plan: wrote .z1/plan.json · revision N · K tasks (added A[, goal set])`, `plan: reset .z1/plan.json · revision N · K tasks (dropped D finished)` or `plan: no change (revision N)` |
+| `plan.write` | `{ goal?, tasks?, reset?, revision? }` | `plan: wrote .noeros/plan.json · revision N · K tasks (added A[, goal set])`, `plan: reset .noeros/plan.json · revision N · K tasks (dropped D finished)` or `plan: no change (revision N)` |
 | `task.update` | `{ id, status?, title?, note?, owner?, dependsOn?, revision? }` | `task: <id> → <status> · revision N[ · unblocked now: …]` or `task: <id> → <status> · no change (revision N)` |
 | `task.remove` | `{ id, revision? }` | `task: dropped <id> · revision N · K tasks left` |
 
@@ -152,15 +152,15 @@ immediately before renaming and the helper verifies the parent's `dev:ino`, so a
 parent swapped for a symlink after the first check is refused instead of
 redirecting the entry.
 
-### z1's own state
+### Noeros’s own state
 
-A project's transcripts live in `<repo>/.z1/transcripts`. The marker file
+A project's transcripts live in `<repo>/.noeros/transcripts`. The marker file
 `.z1-sessions` identifies both the current folder and a legacy `z1/` store.
 These tools treat
-that folder as z1's own state: `list` and `tree` show each name of it once as
-`(z1 state, ignored)` and never descend, `glob` and `grep` skip it and count each
+that folder as Noeros’s own state: `list` and `tree` show each name of it once as
+`(Noeros state, ignored)` and never descend, `glob` and `grep` skip it and count each
 name as one ignored path, and a base rooted inside it answers
-`(z1 state: not project content; transcripts use /sessions)`.
+`(Noeros state: not project content; transcripts use /sessions)`.
 
 A symlink alias of the store is the store. The walk resolves a link entry's
 target (once, from the target the broker already supplied) and marks it too, so
@@ -172,12 +172,12 @@ one row per name, all marked ignored.
 Reading it is allowed: `read` returns its files (so a session's own `meta.json`
 or transcript can be inspected) and `stat` still reports its metadata, so size
 and mtime remain visible. `write`, `edit`, `apply_patch`, `mkdir` and either end
-of `move` refuse it with `… is z1's own session store; transcripts are managed
+of `move` refuse it with `… is Noeros’s own session store; transcripts are managed
 with /sessions, not file tools`. `shell` is **not** filtered: it can still
 modify the store (and anything else the grant reaches), so there the prompt, not
 the guard, is the only protection.
 
-The guards and walks check the markers under `<workspace>/.z1/transcripts`
+The guards and walks check the markers under `<workspace>/.noeros/transcripts`
 and `<workspace>/z1` on every call. The real path is also checked, so moving
 or writing through an alias is refused. A store moved elsewhere by
 `Z1_SESSIONS_DIR` (or by the session
@@ -216,7 +216,7 @@ read first.
 never truncate the target: the content goes to a sibling temp file
 (`<name>.z1-tmp-<pid>-<rand>`) and is renamed into place, so a failure leaves
 the old bytes. An existing file keeps its mode; the plan tools force `0600`
-and create `.z1` as `0700`. A kept mode is
+and create `.noeros` as `0700`. A kept mode is
 reported only when it is not an ordinary `0644` file or `0755` executable, and a
 result the owner cannot read (no owner read bit, e.g. `0000`) always adds a
 `warning: the resulting file is not readable` note.
@@ -264,7 +264,7 @@ containing such a line cannot be patched in — rewrite the whole file with
 
 ### The plan
 
-`.z1/plan.json` is one document per workspace: the model owns it through the
+`.noeros/plan.json` is one document per workspace: the model owns it through the
 four tools below, and the console renders it from the file without ever writing
 it.
 
@@ -276,7 +276,7 @@ it.
   "createdAt": "2026-02-03T09:12:44.118Z",
   "updatedAt": "2026-02-03T09:31:02.004Z",
   "migratedFrom": {
-    "path": ".z1/todos.json",
+    "path": ".noeros/todos.json",
     "sha256": "9f2c1d0a4b6e8f2a5c7d9e1b3f5a7c9d1e3f5a7c9d1e3f5a7c9d1e3f5a7c9d1e",
     "items": 2,
     "at": "2026-02-03T09:12:44.118Z"
@@ -288,7 +288,7 @@ it.
       "status": "in_progress",
       "dependsOn": ["read-meta-js"],
       "owner": "main",
-      "note": "z1-tools/lib/plan.js",
+      "note": "noeros-tools/lib/plan.js",
       "createdAt": "2026-02-03T09:12:44.118Z",
       "updatedAt": "2026-02-03T09:31:02.004Z"
     }
@@ -302,12 +302,12 @@ characters of title, 2000 of note, 240 of goal, 32 dependencies per task and 50
 new tasks per call (and 262144 bytes for the whole file, which no writer may
 exceed: a patch that would is refused with `E_TOO_BIG` **before** the rename and
 the previous document survives); `owner` is `main` or `subagent:<name>`. The file is written
-with two-space indent, a trailing newline and mode `0600`, and `.z1` is created
+with two-space indent, a trailing newline and mode `0600`, and `.noeros` is created
 `0700`. Unknown top-level and unknown task keys are dropped on read, and a task
 field that breaks the contract rejects the whole document (`E_CORRUPT`) instead
 of half-rendering it: a task the tools cannot patch is a task that lies.
 
-Every writer holds `.z1/plan.lock` (created exclusively, retried every 25 ms for
+Every writer holds `.noeros/plan.lock` (created exclusively, retried every 25 ms for
 at most 3 s, broken only when it is already 20 s old) across its whole
 read-validate-write, so two sessions cannot both pass the revision guard: the
 loser answers `E_REVISION` or `E_BUSY` and no update is lost. The migration is
@@ -364,11 +364,11 @@ under `revision N · K tasks: …` with the five counts in a fixed order, then
 ```
 plan: Ship item 1: tasks and a plan the agent owns
 revision 3 · 5 tasks: 1 done, 1 in_progress, 2 pending, 1 blocked, 0 cancelled
-[x] read-meta-js · Read z1-tools/lib/meta.js · main · note: z1-tools/lib/meta.js
-[~] write-plan-tools · Add plan.read, plan.write and task.update · ← read-meta-js · main · note: z1-tools/lib/plan.js
+[x] read-meta-js · Read noeros-tools/lib/meta.js · main · note: noeros-tools/lib/meta.js
+[~] write-plan-tools · Add plan.read, plan.write and task.update · ← read-meta-js · main · note: noeros-tools/lib/plan.js
 [ ] tests · Unit tests for the plan tools · ← write-plan-tools · main · note: node --test "tests/plan*.test.js"
 [ ] docs · Document the plan tools · main
-[!] live-run · One live model run through z1 · ← tests · main · note: z1 run graph.json
+[!] live-run · One live model run through Noeros · ← tests · main · note: noeros run graph.json
 unblocked: docs
 blocked: tests ← write-plan-tools (in_progress)
 ```
@@ -377,12 +377,12 @@ A `[!]` task is not repeated in the `blocked:` line: it states its own reason in
 its note. A note is part of its row, one line, cut only when printing it whole
 would break the 64 KiB cap and stated when it is (`… (note clipped: N of M
 characters)`), so a note stays readable instead of write-only. A missing plan
-reads `no plan (.z1/plan.json)` and creates nothing. The answer is capped at
+reads `no plan (.noeros/plan.json)` and creates nothing. The answer is capped at
 64 KiB with `… (truncated: tasks 1-N of M; output capped at 64 KiB)`, and every
 value that reaches it is escaped like every other tool result, so a hand-edited
 plan cannot drive a terminal.
 
-`.z1/todos.json` is migrated once, eagerly and never destructively: the first
+`.noeros/todos.json` is migrated once, eagerly and never destructively: the first
 plan call on a workspace that has the old file and no plan imports one task per
 item (title from `text`, `note` when the text did not fit in 500 characters,
 `dependsOn: []`, `owner: main`) into a plan whose `migratedFrom` records the
@@ -391,7 +391,7 @@ file is never written, never deleted and never read again — not even after
 `plan.write reset`, so a reset cannot resurrect an old list. A `todos.json` that
 is not valid JSON creates an empty plan and says so in one `!` line; a later
 edit to it is reported once per read
-(`! .z1/todos.json changed since migration (N items now); its items are not in the plan`)
+(`! .noeros/todos.json changed since migration (N items now); its items are not in the plan`)
 without re-importing anything.
 
 `todo.write` and `todo.read` are retired, and answered rather than left as
@@ -403,8 +403,8 @@ todo.read: E_RETIRED todo.read is retired; call plan.read.
 
 `todo.write` cannot be a constant: whether a migration happened is a fact about
 two files, so it checks them and answers from what is there — `There is no
-.z1/todos.json and no .z1/plan.json in this workspace; call plan.write to create
-the plan.` in an empty workspace, `.z1/todos.json is on disk; the next plan.read
+.noeros/todos.json and no .noeros/plan.json in this workspace; call plan.write to create
+the plan.` in an empty workspace, `.noeros/todos.json is on disk; the next plan.read
 or plan.write imports it and reports any item it could not read.` while the
 legacy list is still there, and a sentence naming the plan that exists
 otherwise. A resumed transcript is never told an import happened that did not.
@@ -423,9 +423,9 @@ denying it.
 `background.start` runs a dev server or watcher without blocking,
 `background.output` reads what it printed, `background.stop` stops it and
 `background.list` shows what is running. The host owns the child and writes its
-output to `.z1/bg/<id>/out.log`, so a task survives a run and a turn; it dies on
+output to `.noeros/bg/<id>/out.log`, so a task survives a run and a turn; it dies on
 `runtime.close()`, on `background.stop`, and on a `process.on('exit')` hook that
-SIGKILLs every group even when z1 is killed outright.
+SIGKILLs every group even when Noeros is killed outright.
 
 - `cursor` is a **byte** offset, absolute over the whole stream and monotonic —
   not a character offset, not file-relative. `limit` is bytes (1–1048576,
@@ -487,12 +487,12 @@ applies, and the paths the line would have pruned are visibly not pruned.
 `.gitignore` is honoured from the repository root (the nearest ancestor with a
 `.git` entry) down to the search root, and from every directory visited
 (directory patterns, `!` negation and `**` included), so a search of `src/`
-still skips a root `dist/` or `*.log`. `.git`, `node_modules`, `.z1/out`,
-`.z1/lsp` and `.z1/bg` are always pruned, as is a marked `z1/` session store
+still skips a root `dist/` or `*.log`. `.git`, `node_modules`, `.noeros/out`,
+`.noeros/lsp` and `.noeros/bg` are always pruned, as is a marked `z1/` session store
 and each symlink alias of it.
 `glob` and `grep` skip those silently and report the shared walk counters;
 `list` and `tree` show the entry once as `(ignored)` (the session store as
-`(z1 state, ignored)`) and never descend. `includeIgnored: true` on any of the
+`(Noeros state, ignored)`) and never descend. `includeIgnored: true` on any of the
 four tools disables both the ignore rules and the noise-directory prune (the
 marked session store and its aliases are still hidden; the caps still apply).
 Caps are counted in files, not directories.
@@ -672,7 +672,7 @@ Known limitations, stated rather than hidden:
 ## 1. Propose
 
 ```sh
-z1 module propose ~/Projects/z1-tools --modules-dir /tmp/z1-modules
+noeros module propose ~/Projects/noeros-tools --modules-dir /tmp/noeros-modules
 ```
 
 Proposing copies the directory into the store, hashes it, and prints the id, the
@@ -681,7 +681,7 @@ Proposing copies the directory into the store, hashes it, and prints the id, the
 ## 2. Approve
 
 ```sh
-z1 module approve com.z1.tools --modules-dir /tmp/z1-modules
+noeros module approve com.z1.tools --modules-dir /tmp/noeros-modules
 ```
 
 The printed grant is broad on purpose:
@@ -696,13 +696,13 @@ The printed grant is broad on purpose:
 `/**` covers every absolute path and `spawn: ["*"]` every executable. Narrow the
 manifest (for example `"fs": { "write": ["${moduleDir}/**"] }`) if the module
 only needs a corner of the disk; the host re-checks every path and command and
-records denials in `z1 module audit`.
+records denials in `noeros module audit`.
 
 ## 3. Run
 
 ```sh
-z1 module list --modules-dir /tmp/z1-modules
-z1 run graph.json --modules-dir /tmp/z1-modules --approve ask
+noeros module list --modules-dir /tmp/noeros-modules
+noeros run graph.json --modules-dir /tmp/noeros-modules --approve ask
 ```
 
 Any graph node that calls the run's tool service (for example `z1.agent.loop`)

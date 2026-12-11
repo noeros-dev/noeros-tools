@@ -1,5 +1,5 @@
 /**
- * `com.z1.tools` — a small, well-behaved tool stack for z1 workers.
+ * `com.z1.tools` — a small, well-behaved tool stack for Noeros workers.
  *
  * One worker-mode `tools` service. Every tool takes a JSON object and returns
  * text: numbered lines for reads, `path:line: text` for search hits, and short
@@ -34,7 +34,7 @@
  * cannot name one, and a rewind says so instead of pretending they had no
  * effect. See `lib/mutations.js` for the table.
  *
- * The plan is one document, `.z1/plan.json`, and one owner: `plan.read`,
+ * The plan is one document, `.noeros/plan.json`, and one owner: `plan.read`,
  * `plan.write`, `task.update` and `task.remove` patch it a task at a time and
  * never accept it whole, so a status cannot be rewritten by resending a list.
  * `todo.write` and `todo.read` are retired: they answer `E_RETIRED` with the
@@ -78,7 +78,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'read',
     description:
-      'Read a UTF-8 text file as numbered lines (`1| text`); `offset` is 1-based and `limit` defaults to 2000. An answer stops near 100k characters (one line is clipped at 2000) and a cut window names the next `offset`; files over 1 MiB are refused, and so is a binary file — one whose whole text contains a NUL or U+FFFD, scanned end to end and never re-encoded; reading the z1 session store (`z1/` carrying `.z1-sessions`) is allowed, changing it is not.',
+      'Read a UTF-8 text file as numbered lines (`1| text`); `offset` is 1-based and `limit` defaults to 2000. An answer stops near 100k characters (one line is clipped at 2000) and a cut window names the next `offset`; files over 1 MiB are refused, and so is a binary file — one whose whole text contains a NUL or U+FFFD, scanned end to end and never re-encoded; reading the Noeros session store (`z1/` carrying `.z1-sessions`) is allowed, changing it is not.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -93,7 +93,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'write',
     description:
-      'Write a UTF-8 text file: the content goes to a sibling temp file that is renamed into place, parent directories are created and an existing file keeps its mode. Refuses to overwrite a file this process has not read, or that changed since that read; a binary target (a NUL or U+FFFD anywhere in the file) is accepted only when this process\'s `read` refused exactly those bytes, and the result says `replaced a file the tools read as binary` (edit and apply_patch still refuse it); a hardlinked target is renamed too, which breaks its other links (they keep the old bytes) and is reported as `broke N hard link(s)` — there is no in-place option; the z1 session store is refused.',
+      'Write a UTF-8 text file: the content goes to a sibling temp file that is renamed into place, parent directories are created and an existing file keeps its mode. Refuses to overwrite a file this process has not read, or that changed since that read; a binary target (a NUL or U+FFFD anywhere in the file) is accepted only when this process\'s `read` refused exactly those bytes, and the result says `replaced a file the tools read as binary` (edit and apply_patch still refuse it); a hardlinked target is renamed too, which breaks its other links (they keep the old bytes) and is reported as `broke N hard link(s)` — there is no in-place option; the Noeros session store is refused.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -107,7 +107,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'edit',
     description:
-      'Replace exact text in a file: `oldText` must occur once unless `replaceAll` is true. Matching accepts LF or the file\'s own line endings and untouched lines keep their bytes, so a mixed-EOL file is unchanged elsewhere; whitespace-only `oldText` and an identical replacement are handled explicitly (`no change`), a binary file (a NUL or U+FFFD anywhere in it) is refused and never re-encoded, a hardlinked target is renamed, which breaks its other links (reported as `broke N hard link(s)`), and Claude-style `old_string`/`new_string` are accepted aliases; the z1 session store is refused.',
+      'Replace exact text in a file: `oldText` must occur once unless `replaceAll` is true. Matching accepts LF or the file\'s own line endings and untouched lines keep their bytes, so a mixed-EOL file is unchanged elsewhere; whitespace-only `oldText` and an identical replacement are handled explicitly (`no change`), a binary file (a NUL or U+FFFD anywhere in it) is refused and never re-encoded, a hardlinked target is renamed, which breaks its other links (reported as `broke N hard link(s)`), and Claude-style `old_string`/`new_string` are accepted aliases; the Noeros session store is refused.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -130,7 +130,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'apply_patch',
     description:
-      'Apply SEARCH/REPLACE blocks to existing files. Markers start at column 0, every block is matched against the original file (not text an earlier block inserted) and must match once; all blocks are applied in memory and every changed file is written to a temp file first, so a parse or match failure changes nothing. Each file is then swapped in by one atomic rename; if a later rename fails, files already swapped are restored on a best-effort basis by rewriting their old bytes (that restore can itself fail and does not keep hard links), so an interrupted commit may leave a mix of old and new files. A binary target (a NUL or U+FFFD anywhere in the file) is refused and never re-encoded, a hardlinked target is swapped, which breaks its other links (they keep the old bytes) and is reported as `broke N hard link(s)`, and a target in the z1 session store is refused.',
+      'Apply SEARCH/REPLACE blocks to existing files. Markers start at column 0, every block is matched against the original file (not text an earlier block inserted) and must match once; all blocks are applied in memory and every changed file is written to a temp file first, so a parse or match failure changes nothing. Each file is then swapped in by one atomic rename; if a later rename fails, files already swapped are restored on a best-effort basis by rewriting their old bytes (that restore can itself fail and does not keep hard links), so an interrupted commit may leave a mix of old and new files. A binary target (a NUL or U+FFFD anywhere in the file) is refused and never re-encoded, a hardlinked target is swapped, which breaks its other links (they keep the old bytes) and is reported as `broke N hard link(s)`, and a target in the Noeros session store is refused.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -147,7 +147,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'list',
     description:
-      'List a directory as `dir p`, `file p (size)`, `link p` or `other p (fifo)`, `(socket)`, `(device)`, `(special)`; a file path returns that one row. Names are relative to `path`, ignored entries are labelled `(ignored)`, the walk is bounded to 8 levels and 5000 entries with the cap reported, and the marked z1 session store (and any symlink alias of it) shows once as `(z1 state, ignored)` without descending. `.gitignore` files from the repository root down to `path` apply, so a listing of `src/` still honours a root `dist/` or `*.log`; `includeIgnored: true` shows ignored entries and noise directories anyway.',
+      'List a directory as `dir p`, `file p (size)`, `link p` or `other p (fifo)`, `(socket)`, `(device)`, `(special)`; a file path returns that one row. Names are relative to `path`, ignored entries are labelled `(ignored)`, the walk is bounded to 8 levels and 5000 entries with the cap reported, and the marked Noeros session store (and any symlink alias of it) shows once as `(Noeros state, ignored)` without descending. `.gitignore` files from the repository root down to `path` apply, so a listing of `src/` still honours a root `dist/` or `*.log`; `includeIgnored: true` shows ignored entries and noise directories anyway.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -159,7 +159,7 @@ export const TOOL_SCHEMAS = [
         includeIgnored: {
           type: 'boolean',
           description:
-            'Show ignored entries and noise directories too (default false). `.gitignore` is not consulted at all, so `node_modules`, `.git`, `.z1/out`, `.z1/lsp` and `.z1/bg` are listed and descended; the marked z1 session store is still pruned and the caps still apply.',
+            'Show ignored entries and noise directories too (default false). `.gitignore` is not consulted at all, so `node_modules`, `.git`, `.noeros/out`, `.noeros/lsp` and `.noeros/bg` are listed and descended; the marked Noeros session store is still pruned and the caps still apply.',
         },
       },
     },
@@ -167,7 +167,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'glob',
     description:
-      'Find files by glob under a root, which defaults to the workspace. `*` and `?` stop at `/` while `**` crosses it, a pattern without `/` matches the basename at any depth, and `{a,b}`/`[...]` work; `.gitignore` (from the repository root down to the search root) and noise directories are skipped (as is the marked z1 session store and its symlink aliases, counted ignored), results are sorted and capped at 1000 paths or 64 KiB, ignored paths are counted in the summary, and absolute or malformed patterns (a bare `/`, an unterminated `[`) are rejected clearly. `includeIgnored: true` searches ignored paths and noise directories as well.',
+      'Find files by glob under a root, which defaults to the workspace. `*` and `?` stop at `/` while `**` crosses it, a pattern without `/` matches the basename at any depth, and `{a,b}`/`[...]` work; `.gitignore` (from the repository root down to the search root) and noise directories are skipped (as is the marked Noeros session store and its symlink aliases, counted ignored), results are sorted and capped at 1000 paths or 64 KiB, ignored paths are counted in the summary, and absolute or malformed patterns (a bare `/`, an unterminated `[`) are rejected clearly. `includeIgnored: true` searches ignored paths and noise directories as well.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -181,7 +181,7 @@ export const TOOL_SCHEMAS = [
         includeIgnored: {
           type: 'boolean',
           description:
-            'Match ignored paths and noise directories too (default false). The marked z1 session store is still skipped; the 1000-path and 64 KiB caps still apply.',
+            'Match ignored paths and noise directories too (default false). The marked Noeros session store is still skipped; the 1000-path and 64 KiB caps still apply.',
         },
       },
     },
@@ -189,7 +189,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'grep',
     description:
-      'Search file contents with a JavaScript regular expression, case-sensitive by default (`caseSensitive: false` opts in); results are `path:line: text` and context lines `path-line- text`. `.gitignore` (from the repository root down to the search root), noise directories and the marked z1 session store (and its aliases) are skipped, as are binary (NUL) and >1 MiB files (all counted in the summary); `includeIgnored: true` searches ignored paths and noise directories too; a pattern over 512 characters or one whose shape can backtrack catastrophically (nested quantifiers such as `(a+)+` or `(a?){25}a{25}`, ambiguous alternation including `(\\w|\\w\\w)+`, a large backreference) is rejected up front, lines over 16 000 characters are matched on the clipped head only, matching stops after a 5 s budget and each 1 s match slice is terminated (either says `grep: stopped after N ms; narrow the query`). A result path is clipped near 200 characters and its content near 400, and the answer is capped at 64 KiB.',
+      'Search file contents with a JavaScript regular expression, case-sensitive by default (`caseSensitive: false` opts in); results are `path:line: text` and context lines `path-line- text`. `.gitignore` (from the repository root down to the search root), noise directories and the marked Noeros session store (and its aliases) are skipped, as are binary (NUL) and >1 MiB files (all counted in the summary); `includeIgnored: true` searches ignored paths and noise directories too; a pattern over 512 characters or one whose shape can backtrack catastrophically (nested quantifiers such as `(a+)+` or `(a?){25}a{25}`, ambiguous alternation including `(\\w|\\w\\w)+`, a large backreference) is rejected up front, lines over 16 000 characters are matched on the clipped head only, matching stops after a 5 s budget and each 1 s match slice is terminated (either says `grep: stopped after N ms; narrow the query`). A result path is clipped near 200 characters and its content near 400, and the answer is capped at 64 KiB.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -209,7 +209,7 @@ export const TOOL_SCHEMAS = [
         includeIgnored: {
           type: 'boolean',
           description:
-            'Search ignored paths and noise directories too (default false). The marked z1 session store and the binary/oversize rules still apply.',
+            'Search ignored paths and noise directories too (default false). The marked Noeros session store and the binary/oversize rules still apply.',
         },
       },
     },
@@ -217,7 +217,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'tree',
     description:
-      'Render a compact directory tree with file sizes and symlink labels; ignored entries appear as `(ignored)` (the marked z1 session store and its aliases as `(z1 state, ignored)`) and depth, entry and byte caps are reported. `.gitignore` applies from the repository root down to `path`; `includeIgnored: true` shows ignored and noise entries instead. Depth defaults to 3.',
+      'Render a compact directory tree with file sizes and symlink labels; ignored entries appear as `(ignored)` (the marked Noeros session store and its aliases as `(Noeros state, ignored)`) and depth, entry and byte caps are reported. `.gitignore` applies from the repository root down to `path`; `includeIgnored: true` shows ignored and noise entries instead. Depth defaults to 3.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -228,7 +228,7 @@ export const TOOL_SCHEMAS = [
         includeIgnored: {
           type: 'boolean',
           description:
-            'Show ignored paths and noise directories without an `(ignored)` marker (default false). The marked z1 session store is still pruned; the depth and size caps still apply.',
+            'Show ignored paths and noise directories without an `(ignored)` marker (default false). The marked Noeros session store is still pruned; the depth and size caps still apply.',
         },
       },
     },
@@ -247,7 +247,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'mkdir',
     description:
-      'Create a directory, with parents unless `recursive: false`. An existing directory reports `exists`; an existing file and the z1 session store are refused. A final symlink is decided by its target: an inside directory is `exists`, an inside file is refused, a dangling link says its target does not exist, and an outside target is `path escapes workspace`.',
+      'Create a directory, with parents unless `recursive: false`. An existing directory reports `exists`; an existing file and the Noeros session store are refused. A final symlink is decided by its target: an inside directory is `exists`, an inside file is refused, a dangling link says its target does not exist, and an outside target is `path escapes workspace`.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -270,7 +270,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'move',
     description:
-      'Move or rename one entry inside the workspace, creating the destination parent; a symlink moves as the link itself and an existing destination needs `overwrite: true`. Same-device moves rename; across devices the entry is copied and the source removed, so an interruption can leave both. The destination parent is re-resolved and its identity verified immediately before the rename, so a parent swapped for a symlink after the first check is refused. Either end in the z1 session store is refused.',
+      'Move or rename one entry inside the workspace, creating the destination parent; a symlink moves as the link itself and an existing destination needs `overwrite: true`. Same-device moves rename; across devices the entry is copied and the source removed, so an interruption can leave both. The destination parent is re-resolved and its identity verified immediately before the rename, so a parent swapped for a symlink after the first check is refused. Either end in the Noeros session store is refused.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -362,7 +362,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'background.start',
     description:
-      'Start a managed background task, such as a dev server, watcher or long build, and return its task id immediately. Pass the executable and its arguments. On Windows, Z1 hides the task console. Bind local preview servers to loopback. Output goes to .z1/bg/<id>/out.log. Read it with `background.output`, stop it with `background.stop`, and list tasks with `background.list`. The same process grant as `shell` applies.',
+      'Start a managed background task, such as a dev server, watcher or long build, and return its task id immediately. Pass the executable and its arguments. On Windows, Z1 hides the task console. Bind local preview servers to loopback. Output goes to .noeros/bg/<id>/out.log. Read it with `background.output`, stop it with `background.stop`, and list tasks with `background.list`. The same process grant as `shell` applies.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -536,13 +536,13 @@ export const TOOL_SCHEMAS = [
   {
     name: 'plan.read',
     description:
-      'Read the workspace plan (`.z1/plan.json`) as text: the goal, `revision N · K tasks: d done, i in_progress, p pending, b blocked, c cancelled`, one line per task in file order (`[~] id · title · ← dependencies · owner · note: <note>`), then `unblocked:` and `blocked:`. A note is printed on its task row, one line; it is cut only when printing it whole would break the 64 KiB answer and the row then says `… (note clipped: N of M characters)`. A missing plan reads `no plan (.z1/plan.json)` and creates nothing; a legacy `.z1/todos.json` is imported once on the first touch (never modified, never deleted) and its `!` notes are appended. The migration takes `.z1/plan.lock` like every other writer, so a concurrent write is answered with E_BUSY instead of being overwritten. Takes no arguments; the only write it can cause is that one migration.',
+      'Read the workspace plan (`.noeros/plan.json`) as text: the goal, `revision N · K tasks: d done, i in_progress, p pending, b blocked, c cancelled`, one line per task in file order (`[~] id · title · ← dependencies · owner · note: <note>`), then `unblocked:` and `blocked:`. A note is printed on its task row, one line; it is cut only when printing it whole would break the 64 KiB answer and the row then says `… (note clipped: N of M characters)`. A missing plan reads `no plan (.noeros/plan.json)` and creates nothing; a legacy `.noeros/todos.json` is imported once on the first touch (never modified, never deleted) and its `!` notes are appended. The migration takes `.noeros/plan.lock` like every other writer, so a concurrent write is answered with E_BUSY instead of being overwritten. Takes no arguments; the only write it can cause is that one migration.',
     parameters: { type: 'object', additionalProperties: false, required: [], properties: {} },
   },
   {
     name: 'plan.write',
     description:
-      'Create the plan (`.z1/plan.json`, mode 0600, atomic) or patch its header: `goal` replaces the goal, `tasks` are appended in order, `reset: true` drops every task once all of them are done or cancelled. It never changes or removes an existing task — use `task.update` — and it never accepts the whole document, so a status cannot be rewritten by resending a list. A new task may start `pending` or `in_progress`, never `done`/`blocked`/`cancelled`, and ids are generated from the title when omitted. One write moves `revision` by exactly one: pass the `revision` you read, or a file another writer changed is refused (E_STALE) with nothing written. Every writer holds `.z1/plan.lock` across its read-validate-write, so two calls can never both land: the loser answers E_REVISION (a revision moved) or E_BUSY (the lock stayed taken for 3 s) and no update is lost. Caps: 200 tasks in the file, 50 new tasks per call, 500-character titles, 2000-character notes, 240-character goal, 32 dependencies, and a 262144-byte file — a write that would exceed it is refused with E_TOO_BIG before anything is renamed, so the previous plan survives; trim notes or titles, or finish the open tasks and reset.',
+      'Create the plan (`.noeros/plan.json`, mode 0600, atomic) or patch its header: `goal` replaces the goal, `tasks` are appended in order, `reset: true` drops every task once all of them are done or cancelled. It never changes or removes an existing task — use `task.update` — and it never accepts the whole document, so a status cannot be rewritten by resending a list. A new task may start `pending` or `in_progress`, never `done`/`blocked`/`cancelled`, and ids are generated from the title when omitted. One write moves `revision` by exactly one: pass the `revision` you read, or a file another writer changed is refused (E_STALE) with nothing written. Every writer holds `.noeros/plan.lock` across its read-validate-write, so two calls can never both land: the loser answers E_REVISION (a revision moved) or E_BUSY (the lock stayed taken for 3 s) and no update is lost. Caps: 200 tasks in the file, 50 new tasks per call, 500-character titles, 2000-character notes, 240-character goal, 32 dependencies, and a 262144-byte file — a write that would exceed it is refused with E_TOO_BIG before anything is renamed, so the previous plan survives; trim notes or titles, or finish the open tasks and reset.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -618,7 +618,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'task.update',
     description:
-      'Patch exactly one task of the plan by `id`: `status`, `title`, `note`, `owner` or the whole `dependsOn` list. Its `updatedAt` moves, every other task keeps its bytes. `in_progress` and `done` need every dependency `done` or `cancelled` (finish it, or set the task `blocked`); starting a task while another is `in_progress` is refused with E_BUSY (a note, title or owner patch on the running task is not a start and is accepted), a `dependsOn` that closes a cycle with E_CYCLE, and re-sending the value a task already holds answers `no change` without a write. A change that would leave a `done` or `in_progress` dependent with an unmet dependency — reverting a finished task to `pending` under one, say — is refused with E_DEPENDENT_UNMET naming that dependent. One write moves `revision` by exactly one, under `.z1/plan.lock`, so a concurrent writer answers E_REVISION or E_BUSY instead of losing an update; a file over the 262144-byte cap is refused with E_TOO_BIG before the rename.',
+      'Patch exactly one task of the plan by `id`: `status`, `title`, `note`, `owner` or the whole `dependsOn` list. Its `updatedAt` moves, every other task keeps its bytes. `in_progress` and `done` need every dependency `done` or `cancelled` (finish it, or set the task `blocked`); starting a task while another is `in_progress` is refused with E_BUSY (a note, title or owner patch on the running task is not a start and is accepted), a `dependsOn` that closes a cycle with E_CYCLE, and re-sending the value a task already holds answers `no change` without a write. A change that would leave a `done` or `in_progress` dependent with an unmet dependency — reverting a finished task to `pending` under one, say — is refused with E_DEPENDENT_UNMET naming that dependent. One write moves `revision` by exactly one, under `.noeros/plan.lock`, so a concurrent writer answers E_REVISION or E_BUSY instead of losing an update; a file over the 262144-byte cap is refused with E_TOO_BIG before the rename.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -668,7 +668,7 @@ export const TOOL_SCHEMAS = [
   {
     name: 'task.remove',
     description:
-      'Drop one task by `id`. A task another task depends on is refused with E_HAS_DEPENDENTS naming the dependents, so no edge ever dangles: change those edges first. Removal is for a task that should never have existed — a task that will not be done is `cancelled`, because the plan is also a record of decisions. One write moves `revision` by exactly one, under `.z1/plan.lock`: a concurrent writer answers E_REVISION or E_BUSY, and a document over the 262144-byte cap is refused with E_TOO_BIG, so no update is lost.',
+      'Drop one task by `id`. A task another task depends on is refused with E_HAS_DEPENDENTS naming the dependents, so no edge ever dangles: change those edges first. Removal is for a task that should never have existed — a task that will not be done is `cancelled`, because the plan is also a record of decisions. One write moves `revision` by exactly one, under `.noeros/plan.lock`: a concurrent writer answers E_REVISION or E_BUSY, and a document over the 262144-byte cap is refused with E_TOO_BIG, so no update is lost.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -724,7 +724,7 @@ export const HANDLERS = {
  * The `todo.write` answer, checked against the filesystem first.
  *
  * The sentence this replaces was a constant: it told every caller that
- * `.z1/todos.json` "was migrated into .z1/plan.json", which was false in a
+ * `.noeros/todos.json` "was migrated into .noeros/plan.json", which was false in a
  * workspace that never had a todo list (and `plan.read` then answered `no
  * plan`). A migration is decided by two files, so the answer looks at them.
  */
@@ -733,7 +733,7 @@ async function retiredTodoWrite(ctx) {
     'todo.write: E_RETIRED todo.write is retired; use plan.write (goal, tasks) and ' +
     'task.update (one task). '
   try {
-    const state = await resolvePath(ctx, '.z1', 'todo.write path')
+    const state = await resolvePath(ctx, '.noeros', 'todo.write path')
     const legacy = await statEntry(ctx, join(state, 'todos.json'), LEGACY_TODO_PATH)
     const plan = await statEntry(ctx, join(state, 'plan.json'), PLAN_PATH)
     const hasLegacy = legacy !== null && legacy.type === 'file'

@@ -47,7 +47,7 @@ test('every advertised tool has a handler and every handler is advertised', asyn
     assert.equal(names.includes(name), false, `${name} is retired but still advertised`)
     assert.equal(HANDLERS[name], undefined, `${name} is retired but still handled`)
     // A retired answer is a string, or a function of the workspace when what
-    // it says about `.z1` cannot be stated without looking (see `todo.write`).
+    // it says about `.noeros` cannot be stated without looking (see `todo.write`).
     const retired = RETIRED_TOOLS[name]
     assert.ok(
       typeof retired === 'string' || typeof retired === 'function',
@@ -128,7 +128,7 @@ test('the plan schemas carry the caps the tools enforce', () => {
   assert.equal(PLAN_SCHEMA_VERSION, 1)
   assert.match(schemaFor('plan.write').description, /\b200 tasks in the file\b/u)
   assert.match(schemaFor('plan.write').description, /\bE_CYCLE\b|\bnever accepts the whole document\b/u)
-  assert.match(schemaFor('plan.read').description, /no plan \(\.z1\/plan\.json\)/u)
+  assert.match(schemaFor('plan.read').description, /no plan \(\.noeros\/plan\.json\)/u)
   assert.match(schemaFor('task.update').description, /no change/u)
   assert.match(schemaFor('task.remove').description, /E_HAS_DEPENDENTS/u)
 })

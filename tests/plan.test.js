@@ -1,7 +1,7 @@
 /**
  * The plan tools: patches, guards and rendering.
  *
- * One document per workspace (`.z1/plan.json`), and no tool accepts it whole:
+ * One document per workspace (`.noeros/plan.json`), and no tool accepts it whole:
  * `plan.write` creates and appends, `task.update` patches one task,
  * `task.remove` drops one task. What this file pins, in the order of the brief:
  *
@@ -39,7 +39,7 @@ async function withWorkspace(fn) {
 }
 
 function planFile(workspace) {
-  return join(workspace, '.z1', 'plan.json')
+  return join(workspace, '.noeros', 'plan.json')
 }
 
 async function readPlan(workspace) {
@@ -58,7 +58,7 @@ test('plan.write creates the document and reports the write', async () => {
       goal: 'Ship item 1: tasks and a plan the agent owns',
       tasks: [{ title: 'Read the brief' }, { title: 'Write the plan tools' }],
     })
-    assert.equal(result, 'plan: wrote .z1/plan.json · revision 1 · 2 tasks (added 2, goal set)')
+    assert.equal(result, 'plan: wrote .noeros/plan.json · revision 1 · 2 tasks (added 2, goal set)')
 
     const document = await readPlan(workspace)
     assert.equal(document.schemaVersion, 1)
@@ -95,7 +95,7 @@ test('plan.write appends a task and replaces the goal without touching the other
       goal: 'Second job',
       tasks: [{ title: 'Gamma', dependsOn: ['alpha'] }],
     })
-    assert.equal(result, 'plan: wrote .z1/plan.json · revision 2 · 3 tasks (added 1, goal set)')
+    assert.equal(result, 'plan: wrote .noeros/plan.json · revision 2 · 3 tasks (added 1, goal set)')
 
     const after = await readPlan(workspace)
     assert.equal(after.goal, 'Second job')
@@ -336,8 +336,8 @@ test('plan.read renders the goal, the counts, one row per task and the edges', a
 // 15. No file, no plan, and nothing created by asking.
 test('plan.read reports a missing plan and creates nothing', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    assert.equal(await planRead(ctx, {}), 'no plan (.z1/plan.json)')
-    assert.equal(await exists(join(workspace, '.z1')), false)
+    assert.equal(await planRead(ctx, {}), 'no plan (.noeros/plan.json)')
+    assert.equal(await exists(join(workspace, '.noeros')), false)
   })
 })
 
@@ -345,7 +345,7 @@ test('plan.read reports a missing plan and creates nothing', async () => {
 test('plan.read refuses invalid JSON without quoting it', async () => {
   await withWorkspace(async (workspace, ctx) => {
     const text = '{"schemaVersion": 1, "goal": "hunter2", "secret": "hunter2",'
-    await writeFile(workspace, '.z1/plan.json', text)
+    await writeFile(workspace, '.noeros/plan.json', text)
     const error = await rejection(planRead(ctx, {}))
     assert.match(error.message, /^plan\.read: E_CORRUPT /u)
     assert.match(error.message, new RegExp(`${Buffer.byteLength(text)} bytes at position \\d+`, 'u'))
@@ -358,11 +358,11 @@ test('plan.read refuses invalid JSON without quoting it', async () => {
 test('plan.read refuses an unknown schemaVersion and leaves the file alone', async () => {
   await withWorkspace(async (workspace, ctx) => {
     const text = '{"schemaVersion": 2, "revision": 1, "goal": null, "tasks": []}\n'
-    await writeFile(workspace, '.z1/plan.json', text)
+    await writeFile(workspace, '.noeros/plan.json', text)
     const error = await rejection(planRead(ctx, {}))
     assert.match(
       error.message,
-      /^plan\.read: E_VERSION \.z1\/plan\.json has schemaVersion 2; this build reads 1\./u,
+      /^plan\.read: E_VERSION \.noeros\/plan\.json has schemaVersion 2; this build reads 1\./u,
     )
     assert.equal(await readFile(planFile(workspace), 'utf8'), text)
   })
@@ -377,7 +377,7 @@ test('a stale revision is E_REVISION, and an unseen rewrite is E_STALE', async (
     const revisionError = await rejection(taskUpdate(ctx, { id: 'task', status: 'done', revision: 7 }))
     assert.match(
       revisionError.message,
-      /^task\.update: E_REVISION revision 7 does not match; \.z1\/plan\.json is at revision 1\./u,
+      /^task\.update: E_REVISION revision 7 does not match; \.noeros\/plan\.json is at revision 1\./u,
     )
     assert.match(revisionError.message, /Call plan\.read, then retry/u)
     assert.equal(await hashFile(planFile(workspace)), before)
@@ -386,11 +386,11 @@ test('a stale revision is E_REVISION, and an unseen rewrite is E_STALE', async (
     // longer matches, so the write is refused until it reads again.
     const replaced = JSON.parse(await readFile(planFile(workspace), 'utf8'))
     replaced.revision = 5
-    await writeFile(workspace, '.z1/plan.json', `${JSON.stringify(replaced, null, 2)}\n`)
+    await writeFile(workspace, '.noeros/plan.json', `${JSON.stringify(replaced, null, 2)}\n`)
     const staleError = await rejection(taskUpdate(ctx, { id: 'task', status: 'done' }))
     assert.match(
       staleError.message,
-      /^task\.update: E_STALE \.z1\/plan\.json changed since this run read it; it is now at revision 5\./u,
+      /^task\.update: E_STALE \.noeros\/plan\.json changed since this run read it; it is now at revision 5\./u,
     )
 
     // After a fresh read the same call goes through.
@@ -409,7 +409,7 @@ test('plan.write reset drops finished tasks and refuses open ones', async () => 
     await taskUpdate(ctx, { id: 'two', status: 'cancelled' })
 
     const result = await planWrite(ctx, { reset: true })
-    assert.equal(result, 'plan: reset .z1/plan.json · revision 4 · 0 tasks (dropped 2 finished)')
+    assert.equal(result, 'plan: reset .noeros/plan.json · revision 4 · 0 tasks (dropped 2 finished)')
     const after = await readPlan(workspace)
     assert.deepEqual(after.tasks, [])
     assert.equal(after.goal, 'First job')
@@ -454,7 +454,7 @@ test('todo.write and todo.read answer E_RETIRED and name what replaced them', as
     assert.doesNotMatch(write.message, /was migrated into/u)
     assert.match(
       write.message,
-      /\.z1\/todos\.json and no \.z1\/plan\.json in this workspace; call plan\.write to create the plan\.$/u,
+      /\.noeros\/todos\.json and no \.noeros\/plan\.json in this workspace; call plan\.write to create the plan\.$/u,
     )
 
     const read = await rejection(service.call('todo.read', {}))
@@ -466,17 +466,17 @@ test('todo.write and todo.read answer E_RETIRED and name what replaced them', as
 
 test('the retired todo.write names the file it found, and process.output a fresh cursor', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/todos.json', `${JSON.stringify({ items: [] })}
+    await writeFile(workspace, '.noeros/todos.json', `${JSON.stringify({ items: [] })}
 `)
     const withLegacy = await rejection(services.tools(ctx).call('todo.write', {}))
-    assert.match(withLegacy.message, /\.z1\/todos\.json is on disk; the next plan\.read or plan\.write imports it/u)
+    assert.match(withLegacy.message, /\.noeros\/todos\.json is on disk; the next plan\.read or plan\.write imports it/u)
     assert.doesNotMatch(withLegacy.message, /was migrated into/u)
 
     await planWrite(ctx, { goal: 'Ship it' })
     const withPlan = await rejection(services.tools(ctx).call('todo.write', {}))
     assert.match(
       withPlan.message,
-      /\.z1\/todos\.json is on disk and \.z1\/plan\.json exists; a legacy list is imported only while there is no plan, so nothing is imported now\./u,
+      /\.noeros\/todos\.json is on disk and \.noeros\/plan\.json exists; a legacy list is imported only while there is no plan, so nothing is imported now\./u,
     )
 
     // `process.output` counted characters; handing that number back as a byte
@@ -504,7 +504,7 @@ test('a failed write leaves the previous document byte-identical', async () => {
       },
     }
     const error = await rejection(planWrite(failing, { tasks: [{ title: 'Second' }] }))
-    assert.match(error.message, /^plan\.write: E_IO cannot write "\.z1\/plan\.json": EACCES /u)
+    assert.match(error.message, /^plan\.write: E_IO cannot write "\.noeros\/plan\.json": EACCES /u)
     assert.equal(await hashFile(planFile(workspace)), before)
   })
 })

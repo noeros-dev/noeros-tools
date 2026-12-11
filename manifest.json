@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "com.z1.tools",
-  "version": "0.5.2",
-  "title": "z1 tools",
-  "description": "Filesystem, shell, background tasks, git and plan tools for z1 workers",
-  "author": "z1",
+  "version": "0.5.4",
+  "title": "Noeros tools",
+  "description": "Filesystem, shell, background tasks, git and plan tools for Noeros workers",
+  "author": "Noeros",
   "license": "MIT",
   "engines": {
     "z1": ">=0.1.0"

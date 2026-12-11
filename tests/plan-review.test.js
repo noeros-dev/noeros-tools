@@ -7,12 +7,12 @@
  *
  * 1. **The writers never enforced `MAX_PLAN_FILE_BYTES`.** Two `plan.write`
  *    calls could produce a plan every tool then refuses to read, and a legal
- *    `.z1/todos.json` migrated into the same trap (delete the plan and the next
+ *    `.noeros/todos.json` migrated into the same trap (delete the plan and the next
  *    touch re-imported it, forever). Both halves are pinned: a writer refuses
  *    before the rename, and the migration refuses instead of creating the
  *    unreadable file.
  * 2. **The revision compare-and-set was check-then-write.** Two *processes* both
- *    passed the guard and one update vanished. `.z1/plan.lock` makes the whole
+ *    passed the guard and one update vanished. `.noeros/plan.lock` makes the whole
  *    read-validate-write exclusive; the loser answers `E_REVISION` or `E_BUSY`,
  *    and the two-process test proves exactly one write lands.
  * 3. **A `done` task could be reverted to `pending`** under a finished
@@ -51,15 +51,15 @@ async function withWorkspace(fn) {
 }
 
 function planFile(workspace) {
-  return join(workspace, '.z1', 'plan.json')
+  return join(workspace, '.noeros', 'plan.json')
 }
 
 function lockFile(workspace) {
-  return join(workspace, '.z1', 'plan.lock')
+  return join(workspace, '.noeros', 'plan.lock')
 }
 
 function legacyFile(workspace) {
-  return join(workspace, '.z1', 'todos.json')
+  return join(workspace, '.noeros', 'todos.json')
 }
 
 async function readPlan(workspace) {
@@ -102,7 +102,7 @@ test('two planWrite calls cannot make a plan.json every tool then refuses to rea
     const error = await rejection(planWrite(ctx, { tasks: fatTasks(50, 'more') }))
     assert.match(
       error.message,
-      /^plan\.write: E_TOO_BIG \.z1\/plan\.json would be \d+ bytes, over the 262144-byte cap;/u,
+      /^plan\.write: E_TOO_BIG \.noeros\/plan\.json would be \d+ bytes, over the 262144-byte cap;/u,
     )
     const claim = Number(/would be (\d+) bytes/u.exec(error.message)[1])
     assert.ok(claim > MAX_PLAN_FILE_BYTES, 'the refusal names the size it refused')
@@ -129,15 +129,15 @@ test('a legal 406 KB todos.json refuses to migrate into an unreadable plan', asy
       status: 'pending',
     }))
     const legacy = legacyDocument(items)
-    await writeFile(workspace, '.z1/todos.json', legacy)
+    await writeFile(workspace, '.noeros/todos.json', legacy)
     const legacyHash = await hashFile(legacyFile(workspace))
 
     const error = await rejection(planRead(ctx, {}))
     assert.match(
       error.message,
-      /^plan\.read: E_TOO_BIG \.z1\/plan\.json would be \d+ bytes, over the 262144-byte cap;/u,
+      /^plan\.read: E_TOO_BIG \.noeros\/plan\.json would be \d+ bytes, over the 262144-byte cap;/u,
     )
-    assert.match(error.message, /import fewer items: trim \.z1\/todos\.json/u)
+    assert.match(error.message, /import fewer items: trim \.noeros\/todos\.json/u)
     assert.match(error.message, /Nothing was written\.$/u)
 
     // No trap to fall into: nothing was created, so there is nothing to delete
@@ -184,7 +184,7 @@ test('task.update is held to the same cap, not just plan.write', async () => {
       tasks: filler(noteLength, extra),
     }, null, 2)}
 `
-    await writeFile(workspace, '.z1/plan.json', text)
+    await writeFile(workspace, '.noeros/plan.json', text)
     const before = await hashFile(planFile(workspace))
     assert.match(await planRead(ctx, {}), /^revision 1 · 200 tasks:/mu)
 
@@ -193,7 +193,7 @@ test('task.update is held to the same cap, not just plan.write', async () => {
     const error = await rejection(taskUpdate(ctx, { id: 'filler-0', note: 'z'.repeat(50) }))
     assert.match(
       error.message,
-      /^task\.update: E_TOO_BIG \.z1\/plan\.json would be 2621\d\d bytes, over the 262144-byte cap;/u,
+      /^task\.update: E_TOO_BIG \.noeros\/plan\.json would be 2621\d\d bytes, over the 262144-byte cap;/u,
     )
     assert.match(error.message, /trim notes or titles/u)
     assert.equal(await hashFile(planFile(workspace)), before)
@@ -267,7 +267,7 @@ test('two processes that both pass the guard cannot lose a write: the plan lock 
     const ids = document.tasks.map((task) => task.id)
     assert.equal(new Set(ids).size, ids.length, 'a duplicated id would mean two writers')
     assert.deepEqual(ids.slice().sort(), ['seed', winners[0].title].sort())
-    assert.deepEqual(await readdir(join(workspace, '.z1')), ['plan.json'])
+    assert.deepEqual(await readdir(join(workspace, '.noeros')), ['plan.json'])
   })
 })
 
@@ -279,21 +279,21 @@ test('a live lock answers E_BUSY and an abandoned one is broken, not waited on f
     // A lock a live writer would hold: the caller waits its 3 s and refuses.
     await writeFile(
       workspace,
-      '.z1/plan.lock',
+      '.noeros/plan.lock',
       JSON.stringify({ token: 'held-by-someone-else', pid: process.pid, at: new Date().toISOString() }),
     )
     const busy = await rejection(planWrite(ctx, { tasks: [{ title: 'Later' }] }))
     assert.match(
       busy.message,
-      /^plan\.write: E_BUSY another writer holds \.z1\/plan\.lock; waited 3000 ms\./u,
+      /^plan\.write: E_BUSY another writer holds \.noeros\/plan\.lock; waited 3000 ms\./u,
     )
     assert.equal(await hashFile(planFile(workspace)), before)
 
     // A lock nobody can still own: broken, so a crash does not wedge the plan.
     const old = new Date(Date.now() - 40_000)
-    await utimes(join(workspace, '.z1', 'plan.lock'), old, old)
+    await utimes(join(workspace, '.noeros', 'plan.lock'), old, old)
     const result = await planWrite(ctx, { tasks: [{ title: 'Later' }] })
-    assert.equal(result, 'plan: wrote .z1/plan.json · revision 2 · 2 tasks (added 1)')
+    assert.equal(result, 'plan: wrote .noeros/plan.json · revision 2 · 2 tasks (added 1)')
     assert.equal((await readPlan(workspace)).revision, 2)
     assert.equal(await exists(lockFile(workspace)), false)
   })
@@ -351,7 +351,7 @@ test('U+2028 and U+2029 cannot forge a plan row', async () => {
     // it is escaped, so the row count stays the row count.
     const injected = 'one\u2029[x] seed · done · main'
     document.tasks[0].title = injected
-    await writeFile(workspace, '.z1/plan.json', `${JSON.stringify(document, null, 2)}\n`)
+    await writeFile(workspace, '.noeros/plan.json', `${JSON.stringify(document, null, 2)}\n`)
     assert.ok(
       (await readFile(planFile(workspace), 'utf8')).includes('\u2029'),
       'the file carries the raw separator, which is what makes this a rendering test',
@@ -378,7 +378,7 @@ test('migratedFrom.sha256 hashes the file bytes, not the decoded string', async 
       Buffer.from([0xe9]),
       Buffer.from('","status":"pending"}]}\n'),
     ])
-    await mkdir(join(workspace, '.z1'), { recursive: true })
+    await mkdir(join(workspace, '.noeros'), { recursive: true })
     await writeBytes(legacyFile(workspace), bytes)
 
     await planRead(ctx, {})
@@ -403,7 +403,7 @@ test('migratedFrom.sha256 hashes the file bytes, not the decoded string', async 
 
 test('a refusal after a migration does not claim that nothing was written', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text: 'One' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text: 'One' }]))
 
     // The migration creates revision 1 inside this call, and the patch then
     // fails on its own: the cycle sentence keeps its shape but stops claiming
@@ -420,7 +420,7 @@ test('a refusal after a migration does not claim that nothing was written', asyn
       cycle.message,
       /^plan\.write: E_CYCLE "a" → "b" → "a"; nothing else was written\. Remove one of these dependsOn edges\./u,
     )
-    assert.match(cycle.message, /The migration created \.z1\/plan\.json\.$/u)
+    assert.match(cycle.message, /The migration created \.noeros\/plan\.json\.$/u)
     assert.doesNotMatch(cycle.message, /nothing was written/u)
     assert.equal(await exists(planFile(workspace)), true)
 
@@ -430,12 +430,12 @@ test('a refusal after a migration does not claim that nothing was written', asyn
     const error = await rejection(planWrite(ctx, { revision: 9, tasks: [{ title: 'Two' }] }))
     assert.match(
       error.message,
-      /^plan\.write: E_REVISION revision 9 does not match; \.z1\/plan\.json is at revision 1\./u,
+      /^plan\.write: E_REVISION revision 9 does not match; \.noeros\/plan\.json is at revision 1\./u,
     )
     assert.doesNotMatch(error.message, /Nothing was written/u)
     assert.match(
       error.message,
-      /The migration created \.z1\/plan\.json just now; nothing else was written\.$/u,
+      /The migration created \.noeros\/plan\.json just now; nothing else was written\.$/u,
     )
     assert.equal(await exists(planFile(workspace)), true)
     assert.equal((await readPlan(workspace)).revision, 1)

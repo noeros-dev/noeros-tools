@@ -200,7 +200,7 @@ export function backgroundSnapshot(patch = {}) {
     truncated: false,
     capped: false,
     readCursor: 0,
-    logPath: '.z1/bg/bg_7f3a1c02/out.log',
+    logPath: '.noeros/bg/bg_7f3a1c02/out.log',
     ...patch,
   }
 }
@@ -210,7 +210,7 @@ export function backgroundSnapshot(patch = {}) {
  *
  * The tools are a formatting layer over four RPCs, so every reply shape is a
  * pure function of what the host returns. This fake is how the tests pin that
- * text byte for byte without a child process or a `.z1/bg` directory — the
+ * text byte for byte without a child process or a `.noeros/bg` directory — the
  * behaviour behind it (spawn, compaction, group kill) is `z1-sdk`'s suite.
  */
 export function fakeBackground(options = {}) {

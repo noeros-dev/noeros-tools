@@ -149,22 +149,22 @@ test('glob rejects an unterminated class and a bare slash clearly', async () => 
   })
 })
 
-test('the marked transcript folder under .z1 is hidden and write-protected', async () => {
+test('the marked transcript folder under .noeros is hidden and write-protected', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/transcripts/.z1-sessions', '')
-    await writeFile(workspace, '.z1/transcripts/example.txt', 'transcript-only\n')
-    await writeFile(workspace, '.z1/plan.json', '{}\n')
+    await writeFile(workspace, '.noeros/transcripts/.z1-sessions', '')
+    await writeFile(workspace, '.noeros/transcripts/example.txt', 'transcript-only\n')
+    await writeFile(workspace, '.noeros/plan.json', '{}\n')
 
-    const listing = await listTool(ctx, { path: '.z1', recursive: true })
-    assert.match(listing, /transcripts \(z1 state, ignored\)/)
+    const listing = await listTool(ctx, { path: '.noeros', recursive: true })
+    assert.match(listing, /transcripts \(Noeros state, ignored\)/)
     assert.match(listing, /plan\.json/)
     assert.doesNotMatch(listing, /example\.txt/)
-    assert.match(await readTool(ctx, { path: '.z1/transcripts/example.txt' }), /transcript-only/)
+    assert.match(await readTool(ctx, { path: '.noeros/transcripts/example.txt' }), /transcript-only/)
     await assert.rejects(
-      writeTool(ctx, { path: '.z1/transcripts/example.txt', content: 'changed' }),
+      writeTool(ctx, { path: '.noeros/transcripts/example.txt', content: 'changed' }),
       /own session store/,
     )
-    await assert.rejects(moveTool(ctx, { from: '.z1', to: 'moved-state' }), /own session store/)
+    await assert.rejects(moveTool(ctx, { from: '.noeros', to: 'moved-state' }), /own session store/)
   })
 })
 
@@ -176,11 +176,11 @@ test('list, tree and the searches treat a symlink alias of the store as the stor
     await symlink('z1', join(workspace, 'realz1'))
 
     const listing = await listTool(ctx, { path: '.', recursive: true })
-    assert.match(listing, /^dir z1 \(z1 state, ignored\)$/m)
-    assert.match(listing, /^link realz1 \(z1 state, ignored\)$/m)
+    assert.match(listing, /^dir z1 \(Noeros state, ignored\)$/m)
+    assert.match(listing, /^link realz1 \(Noeros state, ignored\)$/m)
 
     const tree = await treeTool(ctx, {})
-    assert.match(tree, /realz1 -> z1 \(z1 state, ignored\)/)
+    assert.match(tree, /realz1 -> z1 \(Noeros state, ignored\)/)
 
     const glob = await globTool(ctx, { pattern: '**/*' })
     assert.match(glob, /2 ignored paths skipped/)
@@ -195,8 +195,8 @@ test('the documented z1 -> realz1 direction keeps both names marked', async () =
     await writeFile(workspace, 'realz1/.z1-sessions', '')
     await symlink('realz1', join(workspace, 'z1'))
     const listing = await listTool(ctx, { path: '.', recursive: true })
-    assert.match(listing, /^dir realz1 \(z1 state, ignored\)$/m)
-    assert.match(listing, /^link z1 \(z1 state, ignored\)$/m)
+    assert.match(listing, /^dir realz1 \(Noeros state, ignored\)$/m)
+    assert.match(listing, /^link z1 \(Noeros state, ignored\)$/m)
   })
 })
 

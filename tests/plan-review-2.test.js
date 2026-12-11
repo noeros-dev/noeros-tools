@@ -5,7 +5,7 @@
  *    `revision 1` after a concurrent `plan.write` had already committed
  *    `revision 2`, so the file's revision went backwards and the writer's task
  *    was gone. The migration is a writer like any other: it takes
- *    `.z1/plan.lock`, reads the plan again inside it, and answers `E_BUSY` when
+ *    `.noeros/plan.lock`, reads the plan again inside it, and answers `E_BUSY` when
  *    another writer holds the lock. The second test pauses the migration at its
  *    hash helper, inside the lock, and starts a real `plan.write` from another
  *    context: nothing may commit until the migration releases the lock, and the
@@ -41,15 +41,15 @@ async function withWorkspace(fn) {
 }
 
 function planFile(workspace) {
-  return join(workspace, '.z1', 'plan.json')
+  return join(workspace, '.noeros', 'plan.json')
 }
 
 function lockFile(workspace) {
-  return join(workspace, '.z1', 'plan.lock')
+  return join(workspace, '.noeros', 'plan.lock')
 }
 
 function legacyFile(workspace) {
-  return join(workspace, '.z1', 'todos.json')
+  return join(workspace, '.noeros', 'todos.json')
 }
 
 async function readPlan(workspace) {
@@ -78,7 +78,7 @@ async function twoRunningTasks(workspace) {
     updatedAt: at,
     tasks: [taskOf('a', 'in_progress'), taskOf('b', 'in_progress'), taskOf('c', 'pending')],
   }
-  await writeFile(workspace, '.z1/plan.json', `${JSON.stringify(document, null, 2)}\n`)
+  await writeFile(workspace, '.noeros/plan.json', `${JSON.stringify(document, null, 2)}\n`)
 }
 
 /** Poll `check` until it is true, so a test never depends on one timer tick. */
@@ -107,18 +107,18 @@ async function fileAppears(path, ms) {
 
 test('plan.read refuses to migrate while another writer holds the plan lock', async () => {
   await withWorkspace(async (workspace, ctx) => {
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text: 'legacy-one' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text: 'legacy-one' }]))
     // A live lock, as a writer inside its read-validate-write would leave it.
     await writeFile(
       workspace,
-      '.z1/plan.lock',
+      '.noeros/plan.lock',
       JSON.stringify({ token: 'held-by-someone-else', pid: process.pid, at: new Date().toISOString() }),
     )
 
     const error = await rejection(planRead(ctx, {}))
     assert.match(
       error.message,
-      /^plan\.read: E_BUSY another writer holds \.z1\/plan\.lock; waited 3000 ms\./u,
+      /^plan\.read: E_BUSY another writer holds \.noeros\/plan\.lock; waited 3000 ms\./u,
     )
     // The migration wrote nothing: no plan, no revision to lose.
     assert.equal(await exists(planFile(workspace)), false)
@@ -128,7 +128,7 @@ test('plan.read refuses to migrate while another writer holds the plan lock', as
 
 test('a migration cannot land on a plan a writer committed after it read', async () => {
   await withWorkspace(async (workspace) => {
-    await writeFile(workspace, '.z1/todos.json', legacyDocument([{ text: 'legacy-one' }]))
+    await writeFile(workspace, '.noeros/todos.json', legacyDocument([{ text: 'legacy-one' }]))
 
     // The reader is paused inside its own migration, at the hash helper: it has
     // already seen "no plan" and is about to decide what to write. Pre-fix it
@@ -259,7 +259,7 @@ test('a note is one row line even when a hand-edited file carries a newline', as
     await planWrite(ctx, { tasks: [{ id: 'one', title: 'One' }] })
     const document = await readPlan(workspace)
     document.tasks[0].note = 'first line\nsecond line'
-    await writeFile(workspace, '.z1/plan.json', `${JSON.stringify(document, null, 2)}\n`)
+    await writeFile(workspace, '.noeros/plan.json', `${JSON.stringify(document, null, 2)}\n`)
 
     const rendered = await planRead(ctx, {})
     assert.match(rendered, /· note: first line\\u000asecond line$/mu)
