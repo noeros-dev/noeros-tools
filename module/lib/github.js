@@ -220,7 +220,7 @@ async function fetchIssues(ctx, params) {
   const auth = token()
   const headers = {
     accept: 'application/vnd.github+json',
-    'user-agent': `z1-web/${VERSION}`,
+    'user-agent': `noeros-web/${VERSION}`,
     'x-github-api-version': '2022-11-28',
   }
   if (auth !== undefined) headers.authorization = `Bearer ${auth}`

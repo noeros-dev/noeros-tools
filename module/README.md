@@ -1,6 +1,6 @@
 # com.z1.web
 
-Version `0.4.0`. This worker provides public page reading, Stack Exchange search, and GitHub issue search. Z1 CLI supplies `web.search` and `web.status` through Phrona.
+Version `0.4.1`. This worker provides public page reading, Stack Exchange search, and GitHub issue search. Noeros CLI supplies `web.search` and `web.status` through Phrona.
 
 ## Tools
 
@@ -181,8 +181,8 @@ From a checkout of this repository — the module is the `module/` subdirectory,
 never the repository root:
 
 ```bash
-z1 module propose ~/Projects/z1-web/module
-z1 module approve com.z1.web@0.4.0
+noeros module propose ~/Projects/noeros-web/module
+noeros module approve com.z1.web@0.4.1
 ```
 
 `propose` copies the whole `module/` directory (`manifest.json`, `index.js`,

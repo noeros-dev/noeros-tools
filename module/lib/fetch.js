@@ -360,7 +360,7 @@ async function loadPage(ctx, params) {
       headers: {
         accept: ACCEPT,
         'accept-language': ACCEPT_LANGUAGE,
-        'user-agent': `z1-web/${VERSION}`,
+        'user-agent': `noeros-web/${VERSION}`,
       },
       timeout,
     })

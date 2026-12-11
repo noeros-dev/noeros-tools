@@ -1,4 +1,4 @@
-/** Public URL reading and specialized searches for Z1 workers. */
+/** Public URL reading and specialized searches for Noeros workers. */
 
 import { runFetch } from './lib/fetch.js'
 import { runGithubIssues } from './lib/github.js'

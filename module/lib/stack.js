@@ -271,7 +271,7 @@ async function fetchStack(ctx, params) {
     response = await requestJson(ctx, url, {
       headers: {
         accept: 'application/json',
-        'user-agent': `z1-web/${VERSION}`,
+        'user-agent': `noeros-web/${VERSION}`,
       },
       timeout,
     })

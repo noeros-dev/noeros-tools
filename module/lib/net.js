@@ -1,7 +1,7 @@
 /** Environment, HTTP deadlines and errors shared by the web tools. */
 
 /** Matches the manifest version; also every tool's User-Agent suffix. */
-export const VERSION = '0.4.0'
+export const VERSION = '0.4.1'
 
 export const DEFAULT_TIMEOUT_MS = 15_000
 /** The host aborts its own fetch at 30 s; asking for more cannot succeed. */

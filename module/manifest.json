@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "com.z1.web",
-  "version": "0.4.0",
-  "title": "z1 web",
-  "description": "Public URL reading and keyless Stack Exchange and GitHub issue search for z1 workers",
-  "author": "z1",
+  "version": "0.4.1",
+  "title": "Noeros web",
+  "description": "Public URL reading and keyless Stack Exchange and GitHub issue search for Noeros workers",
+  "author": "Noeros",
   "license": "MIT",
   "engines": {
     "z1": ">=0.1.0"
