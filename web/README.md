@@ -1,4 +1,4 @@
-# noeros-web
+# Noeros web module
 
 Public web utilities for Noeros workers. The `com.z1.web` module exposes:
 
@@ -12,7 +12,7 @@ Noeros CLI provides general web search and search status through its local Phron
 
 ```sh
 noeros module propose ./module
-noeros module approve com.z1.web@0.4.1
+noeros module approve com.z1.web@0.4.2
 ```
 
 See the [module documentation](module/README.md) for tool arguments, configuration, and tests.

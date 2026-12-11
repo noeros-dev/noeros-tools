@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "com.z1.tools",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "title": "Noeros tools",
   "description": "Filesystem, shell, background tasks, git and plan tools for Noeros workers",
   "author": "Noeros",

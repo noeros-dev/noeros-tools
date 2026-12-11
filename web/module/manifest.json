@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "com.z1.web",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "title": "Noeros web",
   "description": "Public URL reading and keyless Stack Exchange and GitHub issue search for Noeros workers",
   "author": "Noeros",
